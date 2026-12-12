@@ -25,17 +25,16 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
-      - name: Install
-        run: npm install --no-audit --no-fund
+      # 零运行时依赖，不需要 npm install
 
       # 先出普通产物：测试用 node:vm 加载的就是 dist/index.html
       - name: Build (for test)
-        run: npm run build
+        run: node scripts/build.mjs
 
       - name: Test
-        run: npm test
+        run: node --test --test-reporter=spec
 
       # 再出发布产物：PWA 版（不含图，运行时拉取）
       - name: Build PWA
@@ -43,6 +42,8 @@ jobs:
 
       - name: Verify artifact
         run: |
+          set -e
+          ls -la dist/pwa
           test -f dist/pwa/index.html
           test -f dist/pwa/manifest.webmanifest
           test -f dist/pwa/sw.js

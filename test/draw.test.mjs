@@ -345,7 +345,17 @@ test('抽签页逻辑回归（30 项断言）', async (t) => {
   const mProf = ES.find((e) => e.t === '每个职业最多编入 1 名干员');
   sandbox.render([mProf], false);
   const b1 = byId.summary.textContent;
-  check('「每个职业至多 1 人」折成有效编队 ≤ 8', /有效编队 ≤ 8/.test(b1), b1.slice(0, 90));
+  /* 契约：该词条把编队上限折成「可用干员的职业种类数」，且恒 ≤ 8。
+     ⚠ 不能断言等于 8 —— 剩余干员的职业数可能不足 8，而抽签是随机的。
+     2026-12-12 CI 首跑就挂在这里：本地 box 325 抽到职业齐全（=8），
+     CI 里 box 443 全图鉴抽到 OS-EX-8 只剩 15 人 / 7 个职业 → 算出 7，断言 8 直接失败。 */
+  const _capM = b1.match(/有效编队 ≤ (\d+)/);
+  const _capN = _capM ? Number(_capM[1]) : NaN;
+  check(
+    '「每个职业至多 1 人」折成有效编队 ≤ 8 且 ≥ 1',
+    Number.isFinite(_capN) && _capN >= 1 && _capN <= 8,
+    b1.slice(0, 90)
+  );
   check(
     '含机制词条时档位标「人数维度」＋另列机制条数',
     /人数维度/.test(b1) && /机制 1 条/.test(b1),

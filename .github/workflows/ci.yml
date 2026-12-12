@@ -14,20 +14,22 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          # Node 20 已被 GitHub 标记弃用（action 被强制在 Node 24 上跑），这里直接用 22 LTS
+          node-version: '22'
 
-      # 本项目零运行时依赖；这里仍跑 install 以便未来加 devDependencies 时不用改工作流
-      - name: Install
-        run: npm install --no-audit --no-fund
+      # 本项目零运行时依赖，不需要 npm install —— 省掉这一步可避免一切 npm 相关噪音
 
       # ⚠ 顺序不能反：test/draw.test.mjs 用 node:vm 加载的是【产物】dist/index.html，
       # 所以必须先构建，否则测试会断言 dist/index.html 不存在。
       # 仓库里不含素材，这一步走「无图版」，同时也验证了缺素材时不会崩。
       - name: Build (imageless mode)
-        run: npm run build
+        run: |
+          echo "node: $(node --version)"
+          echo "npm:  $(npm --version)"
+          node scripts/build.mjs
 
       - name: Test
-        run: npm test
+        run: node --test --test-reporter=spec
 
       - name: Verify
-        run: npm run verify
+        run: node scripts/verify.mjs
