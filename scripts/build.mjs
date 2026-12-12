@@ -229,7 +229,10 @@ if (PWA) {
     '  <link rel="manifest" href="manifest.webmanifest">\n'
     + '  <meta name="theme-color" content="#12161f">\n'
     + '  <meta name="mobile-web-app-capable" content="yes">\n'
-    + '  <link rel="icon" href="icons/favicon.png">\n';
+    + '  <link rel="icon" href="icons/favicon.png">\n'
+    /* 提前和图片源建连：PWA 版一抽签就要拉地图/头像，预连接可省一次 TLS 握手（约 100~300ms） */
+    + '  <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>\n'
+    + '  <link rel="dns-prefetch" href="https://raw.githubusercontent.com">\n';
   if (!html.includes('</head>')) throw new Error('模板缺少 </head>，无法注入 PWA 外壳');
   html = html.replace('</head>', headExtra + '</head>');
 

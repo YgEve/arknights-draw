@@ -736,6 +736,9 @@ function splitNames(text) {
 
   const say = (t) => { if (msg) msg.textContent = t; };
 
+  /* 惰性渲染标志：443 个 checkbox 推迟到面板首次展开才建（见本函数末尾） */
+  let gridReady = false;
+
   /* 载入初始 box（含「默认全选」） */
   const init = loadInitialBox();
   BOX = new Set([...init.names].filter(n => ALL_NAMES().includes(n)));
@@ -785,7 +788,7 @@ function splitNames(text) {
           BOX.add(o.n); POOL = OPS.filter(x => BOX.has(x.n));
           saveBox(); updateBoxCount(); search.value = ''; cand.innerHTML = '';
           if (current.length) render(current, false); else updateEligible([]);
-          renderGrid();
+          if (gridReady) renderGrid();
         });
         cand.appendChild(b);
       }
@@ -801,7 +804,7 @@ function splitNames(text) {
     const hit = names.filter(n => valid.has(n));
     const miss = names.filter(n => !valid.has(n));
     BOX = new Set(hit); POOL = OPS.filter(o => BOX.has(o.n));
-    saveBox(); updateBoxCount(); renderGrid();
+    saveBox(); updateBoxCount(); if (gridReady) renderGrid();
     if (current.length) render(current, false); else updateEligible([]);
     say('匹配 ' + hit.length + ' 个' + (miss.length ? '，未匹配 ' + miss.length + ' 个（见下方）' : ''));
     if (unmatchedEl) {
@@ -847,7 +850,7 @@ function splitNames(text) {
     const valid = new Set(ALL_NAMES());
     const miss = names.filter(n => !valid.has(n));
     applyBox(names);
-    renderGrid();
+    if (gridReady) renderGrid();
     say('导入 ' + (names.length - miss.length) + ' 个' + (miss.length ? '，未匹配 ' + miss.length + ' 个' : ''));
     if (unmatchedEl) {
       unmatchedEl.innerHTML = miss.length
@@ -878,7 +881,12 @@ function splitNames(text) {
     });
   }
 
-  renderGrid();
+  /* 惰性渲染：443 个 checkbox 的 DOM 构建推迟到面板第一次展开。
+     2026-12-12 实测：页面一加载就建 443 个勾选框，是首屏白屏的主要开销（手机上更明显）。
+     BOX / POOL 的计算仍在此刻立即完成——抽签逻辑不依赖网格 DOM。 */
+  panel.addEventListener('toggle', () => {
+    if (panel.open && !gridReady) { gridReady = true; renderGrid(); }
+  });
   say('已载入 ' + BOX.size + ' 名');
 })();
 
