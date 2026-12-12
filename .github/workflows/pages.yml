@@ -30,9 +30,14 @@ jobs:
       - name: Install
         run: npm install --no-audit --no-fund
 
+      # 先出普通产物：测试用 node:vm 加载的就是 dist/index.html
+      - name: Build (for test)
+        run: npm run build
+
       - name: Test
         run: npm test
 
+      # 再出发布产物：PWA 版（不含图，运行时拉取）
       - name: Build PWA
         run: node scripts/build.mjs --pwa
 
@@ -42,6 +47,7 @@ jobs:
           test -f dist/pwa/manifest.webmanifest
           test -f dist/pwa/sw.js
           test -f dist/pwa/icons/icon-192.png
+          test -f dist/pwa/icons/icon-512.png
           echo "PWA 产物齐全"
 
       - uses: actions/upload-pages-artifact@v3

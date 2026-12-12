@@ -20,12 +20,14 @@ jobs:
       - name: Install
         run: npm install --no-audit --no-fund
 
-      - name: Test
-        run: npm test
-
-      # 仓库里不含素材，构建走「无图版」——这一步同时验证了缺素材时不会崩
+      # ⚠ 顺序不能反：test/draw.test.mjs 用 node:vm 加载的是【产物】dist/index.html，
+      # 所以必须先构建，否则测试会断言 dist/index.html 不存在。
+      # 仓库里不含素材，这一步走「无图版」，同时也验证了缺素材时不会崩。
       - name: Build (imageless mode)
         run: npm run build
+
+      - name: Test
+        run: npm test
 
       - name: Verify
         run: npm run verify
