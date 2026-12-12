@@ -1,0 +1,32 @@
+# ---- 抓取的游戏素材（体积大、含第三方版权内容，永不入库）----
+# ⚠ 必须以 / 开头锚定仓库根：写成 `data/` 会连带忽略 src/data/（那里面是必需的数据文件）
+/data/
+/maps/
+/avatars/
+/cache/
+
+# base64 图资产：由 `npm run fetch` 生成，属游戏素材，绝不入库
+src/assets/*.json
+!src/assets/.gitkeep
+
+# ---- 构建产物 ----
+/dist/
+
+# ---- 使用者自己的 box（个人数据）----
+/config/box.json
+
+# ---- 备份与临时 ----
+*.bak
+*.bak-*
+_tmp/
+*.log
+
+# ---- 依赖 ----
+node_modules/
+
+# ---- 编辑器 / 系统 ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

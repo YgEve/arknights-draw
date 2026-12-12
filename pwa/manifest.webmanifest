@@ -1,0 +1,27 @@
+{
+  "name": "明日方舟 · 自限抽签器",
+  "short_name": "方舟抽签",
+  "description": "按你自己的真实 box 抽关卡、词条与难度。数据与素材取自公开第三方源，游戏素材版权归上海鹰角网络科技有限公司。",
+  "lang": "zh-CN",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#12161f",
+  "theme_color": "#12161f",
+  "categories": ["games", "utilities"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

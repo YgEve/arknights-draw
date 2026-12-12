@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # 本项目零运行时依赖；这里仍跑 install 以便未来加 devDependencies 时不用改工作流
+      - name: Install
+        run: npm install --no-audit --no-fund
+
+      - name: Test
+        run: npm test
+
+      # 仓库里不含素材，构建走「无图版」——这一步同时验证了缺素材时不会崩
+      - name: Build (imageless mode)
+        run: npm run build
+
+      - name: Verify
+        run: npm run verify

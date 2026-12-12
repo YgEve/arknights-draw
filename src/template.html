@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>明日方舟 · 自限抽签</title>
+<style>
+  :root{
+    --bg:#0d0f12; --panel:#15191f; --panel2:#1c222a; --line:#2a323d;
+    --txt:#e8ecf1; --dim:#8b97a6; --accent:#ffb03a; --accent2:#ff6b3d;
+    --ok:#57d38c; --bad:#ff5d5d;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:radial-gradient(1200px 600px at 50% -10%,#1a2029 0%,var(--bg) 60%);
+    color:var(--txt);font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+    min-height:100vh;padding:32px 16px 64px;
+  }
+  .wrap{max-width:980px;margin:0 auto}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  h1{margin:0;font-size:26px;letter-spacing:2px}
+  h1 small{display:block;margin-top:6px;font-size:12px;color:var(--dim);letter-spacing:1px;font-weight:400}
+  .modes{display:flex;gap:8px}
+  button{
+    cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--txt);
+    padding:10px 18px;border-radius:10px;font-size:14px;transition:.18s;font-family:inherit;
+  }
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#1a1205;border:none;font-weight:700}
+  button.primary:hover{filter:brightness(1.08);color:#1a1205}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .stage{
+    margin-top:26px;background:var(--panel);border:1px solid var(--line);border-radius:18px;
+    padding:26px;min-height:280px;position:relative;overflow:hidden;
+  }
+  .stage::before{
+    content:"";position:absolute;inset:-40% -10% auto;height:220px;
+    background:radial-gradient(closest-side,rgba(255,176,58,.13),transparent);pointer-events:none;
+  }
+  .empty{color:var(--dim);text-align:center;padding:80px 0;font-size:14px;line-height:2}
+  .cards{display:grid;gap:14px}
+  .card{
+    background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--accent);
+    border-radius:12px;padding:16px 18px;animation:in .35s ease both;
+  }
+  @keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .card .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+  .tag{font-size:11px;color:var(--accent);border:1px solid rgba(255,176,58,.35);
+    padding:2px 8px;border-radius:999px;letter-spacing:1px}
+  .diff{font-size:11px;color:var(--dim)}
+  .diff b{color:var(--bad);letter-spacing:1px}
+  .diff i{font-style:normal;color:#3f4753;letter-spacing:1px}
+  .card h3{margin:0 0 6px;font-size:17px;line-height:1.5}
+  .card p{margin:0;color:var(--dim);font-size:13px;line-height:1.8}
+  .actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+  .hist{margin-top:30px;border-top:1px solid var(--line);padding-top:18px}
+  .legend{display:flex;gap:20px;flex-wrap:wrap;margin-top:14px;color:var(--dim);font-size:12px}
+  .legend b{color:var(--accent);font-weight:400;letter-spacing:1px}
+  .summary{display:none;margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);color:var(--dim);font-size:13px}
+  .summary.show{display:block}
+  .summary b{color:var(--accent);font-weight:400}
+  .stagecfg{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+  .stagecfg .row{display:flex;gap:18px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--dim)}
+  .stagecfg label{display:flex;align-items:center;gap:6px;cursor:pointer}
+  .stagecfg input[type=text]{width:130px;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:6px 10px;font-family:inherit}
+  .stagecfg input[type=number]{width:64px;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:6px 8px;font-family:inherit}
+  .stagecfg input[type=checkbox]{accent-color:var(--accent)}
+  .stagecfg .hint{margin-top:10px;font-size:12px;color:var(--dim);line-height:1.8}
+  .hardbox{color-scheme:dark;margin-top:12px;display:flex;align-items:center;gap:10px;font-size:12px;color:var(--dim);flex-wrap:wrap}
+  .hardbox label{display:flex;align-items:center;gap:6px;cursor:pointer}
+  .hardbox input[type=checkbox]{accent-color:#e06060}
+  .hardbox b{color:#e06060;font-weight:400}
+  .hardbox span{color:#6f7885}
+  details.fold{display:inline-block;vertical-align:middle;margin-right:8px}
+  details.fold>summary{cursor:pointer;color:#9aa4b2;font-size:12px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;list-style:none}
+  details.fold>summary::-webkit-details-marker{display:none}
+  details.fold[open]>summary{color:#c3cbd6;border-color:#3a4350}
+  details.fold[open] .hardbox{margin-top:6px}
+  #stage-edit{padding:4px 10px;font-size:12px}
+  #hard-list{gap:8px 16px}
+  #hard-list label{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#9aa4b2}
+  #hard-all,#hard-none{color:#7d8794;text-decoration:none;border-bottom:1px dotted #454e5c}
+  #hard-all:hover,#hard-none:hover{color:#e06060;border-bottom-color:#e06060}
+  .mapimg{width:100%;max-width:560px;border-radius:8px;border:1px solid var(--line);margin-top:10px;display:block;background:#0a0c0f}
+  .mapmiss{margin-top:10px;padding:14px 16px;border:1px dashed var(--line);border-radius:8px;color:#8b95a3;font-size:13px;background:rgba(255,255,255,.02)}
+  .mapnote{margin-top:8px;font-size:12px;color:#c9a227}
+  /* ── box 面板 ── */
+  .boxpanel{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 18px}
+  .boxpanel>summary{cursor:pointer;font-size:13px;color:var(--dim);list-style:none;user-select:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .boxpanel>summary::-webkit-details-marker{display:none}
+  .boxpanel>summary::before{content:"▸";color:var(--accent);transition:transform .15s}
+  .boxpanel[open]>summary::before{content:"▾"}
+  .boxpanel b{color:var(--accent);font-weight:400}
+  .boxwrap{margin-top:12px}
+  .boxrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--dim)}
+  .boxrow a{color:var(--accent);text-decoration:none}
+  .boxrow a:hover{text-decoration:underline}
+  .boxrow input[type=text],.boxrow textarea{background:var(--panel2);border:1px solid var(--line);color:#e6e8ee;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit}
+  .boxrow input[type=text]{width:320px;max-width:60vw}
+  .boxrow textarea{width:100%;min-height:64px;resize:vertical}
+  .boxgrid{display:flex;flex-wrap:wrap;gap:4px 10px;max-height:220px;overflow:auto;margin-top:10px;padding:8px;border:1px solid var(--line);border-radius:8px;background:rgba(0,0,0,.18)}
+  .boxitem{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--dim);cursor:pointer;white-space:nowrap}
+  .boxitem input{accent-color:var(--accent)}
+  .boxitem:hover{color:var(--txt)}
+  .chip{display:inline-block;margin:4px 6px 0 0;padding:2px 9px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--accent);text-decoration:none;background:var(--panel2)}
+  .chip:hover{border-color:var(--accent)}
+  .boxdrop{margin-top:10px;padding:14px;border:1px dashed var(--line);border-radius:10px;font-size:12px;color:#7d8794;text-align:center}
+  .boxdrop.over{border-color:var(--accent);color:var(--accent);background:rgba(90,160,255,.07)}
+  .boxmiss{margin-top:8px;font-size:12px;color:#e08a8a;line-height:1.8;word-break:break-all}
+  /* ── 远程图片占位（PWA）── */
+  .ech{width:26px;height:26px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:#e6e8ee;border:1px solid #232a33;flex:none}
+  .enemyimg{width:26px;height:26px;border-radius:5px;background:#161b22;object-fit:contain;border:1px solid #232a33}
+  .enemies{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:8px;font-size:12px;color:#9aa4b2}
+  .enemies .ensLabel{color:#6f7885}
+  .enemy{display:inline-flex;align-items:center;gap:5px}
+  .enemy img{width:26px;height:26px;border-radius:5px;background:#161b22;object-fit:contain;border:1px solid #232a33}
+  .enemy b{font-weight:400;color:#c3cbd6}
+  .hardbox select{appearance:none;-webkit-appearance:none;background-color:var(--panel2);color:#e6e8ee;border:1px solid var(--line);border-radius:6px;padding:3px 24px 3px 8px;font:inherit;font-size:12px;outline:none;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,#7d8794 50%),linear-gradient(135deg,#7d8794 50%,transparent 50%);background-position:calc(100% - 12px) 50%,calc(100% - 7px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+  .hardbox select:focus{border-color:#e06060}
+  .stage-result{margin-top:10px;font-size:15px;color:var(--accent);letter-spacing:1px;display:none}
+  .stage-result.show{display:block}
+  .stage-result .enemies{margin-top:6px;font-size:12px;color:var(--dim);letter-spacing:0}
+  .minimap{display:grid;gap:1px;margin-top:8px;width:max-content}
+  .minimap i{width:11px;height:11px;border-radius:2px;display:block}
+  .minimap .all{background:#7a5ea8}
+  .minimap .rng{background:#3f6f9e}
+  .minimap .mel{background:#6b5a3a}
+  .minimap .non{background:#22262d}
+  .stagecfg select{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:6px 8px;font-family:inherit}
+  .roster{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+  .roster .row{display:flex;align-items:center;gap:14px;font-size:13px;color:var(--dim)}
+  .roster b{color:var(--accent);font-weight:400}
+  .roster textarea{display:none;width:100%;margin-top:10px;min-height:90px;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:10px 12px;font-family:inherit;font-size:13px;line-height:1.7;resize:vertical}
+  .roster.open textarea{display:block}
+  .eligible{display:none;margin-top:18px;padding-top:14px;border-top:1px dashed var(--line)}
+  .eligible.show{display:block}
+  .eligible h4{margin:0 0 8px;font-size:14px;color:var(--txt);font-weight:400}
+  .eligible h4 b{color:var(--accent)}
+  .eligible .list{font-size:13px;color:var(--dim);line-height:1.9;max-height:180px;overflow:auto;padding-right:6px}
+  .eligible .notes{margin-top:8px;font-size:12px;color:#7d8794}
+  .eligible .star-group{margin-top:6px;border-top:1px solid var(--line);padding-top:4px}
+  .eligible .star-group summary{cursor:pointer;font-size:13px;color:var(--txt);list-style:none;padding:5px 0;user-select:none}
+  .eligible .star-group summary::-webkit-details-marker{display:none}
+  .eligible .star-group summary::before{content:"▸";color:var(--accent);display:inline-block;width:14px;transition:transform .15s}
+  .eligible .star-group[open] summary::before{content:"▾"}
+  .eligible .star-group summary:hover{color:var(--accent)}
+  .eligible .grid{display:flex;flex-wrap:wrap;gap:7px;padding:4px 0 10px}
+  .eligible .op{width:58px;margin:0;text-align:center}
+  .eligible .op img,.eligible .op .noav{width:48px;height:48px;border-radius:7px;display:block;margin:0 auto;object-fit:cover;background:#1d2129;border:1px solid #2a2f38}
+  .eligible .op .noav{display:flex;align-items:center;justify-content:center;font-size:16px;color:#59616e}
+  .eligible .op figcaption{font-size:10px;color:var(--dim);line-height:1.25;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hist h2{font-size:14px;color:var(--dim);letter-spacing:2px;margin:0 0 12px;font-weight:400}
+  .hist ol{margin:0;padding-left:20px;color:var(--dim);font-size:13px;line-height:2}
+  .hist li span{color:var(--txt)}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);
+    background:var(--panel2);border:1px solid var(--accent);color:var(--accent);
+    padding:10px 20px;border-radius:10px;font-size:13px;opacity:0;transition:.25s;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  /* A/D/G（2026-12-02 第二轮） */
+  .hero{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .hero .modes{flex-wrap:wrap}
+  #stage-code.bad{border-color:var(--bad)}
+  .badcode{color:var(--bad);font-size:13px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>明日方舟 · 自限抽签<small>抽到什么就按什么玩 · 拒绝挑选 · 词条与阵营名参照 PRTS.wiki</small></h1>
+    <div class="hero">
+      <button id="oneclick" class="primary" title="随机关卡 ＋ 按当前模式抽词条，一步出结果">🎲 开一局</button>
+      <details class="fold">
+        <summary>词条数：<span id="mode-label">单抽（1 条）</span></summary>
+        <div class="modes">
+          <button data-mode="1">词条单抽</button>
+          <button data-mode="3">词条三连</button>
+          <button data-mode="5">词条地狱（5 条）</button>
+        </div>
+      </details>
+    </div>
+    <details class="fold">
+      <summary>硬核词条（可选） ｜ <span id="hard-count">已选 0</span></summary>
+      <div class="hardbox">
+        <label style="cursor:default"><b>硬核词条</b>（默认不进池，可单独勾选）</label>
+        <span><a href="#" id="hard-all">全选</a> ｜ <a href="#" id="hard-none">全不选</a></span>
+      </div>
+      <div class="hardbox" id="hard-list"></div>
+    </details>
+    <details class="fold">
+      <summary>⚙ 高级（最少可用干员）</summary>
+      <div class="hardbox">
+        <label><b>最少可用干员 ≥</b>
+          <select id="min-keep">
+            <option value="1" selected>1（不设限 · 极限局）</option>
+            <option value="3">3</option>
+            <option value="6">6</option>
+            <option value="9">9</option>
+            <option value="13">13（满编）</option>
+          </select>
+        </label>
+        <span>抽完可用干员不足这个数就重抽；选 1 等于不设下限</span>
+      </div>
+    </details>
+  </header>
+
+  <details class="boxpanel" id="boxpanel">
+    <summary>🎒 我的 box ｜ <span id="box-count">—</span> ｜ <span id="box-source"></span></summary>
+    <div class="boxwrap">
+      <div class="boxrow" style="color:#7d8794">
+        默认全图鉴全选；取消勾选你没有的即可。<span id="box-note"></span>
+      </div>
+
+      <div class="boxrow">
+        <span>打字选人：</span>
+        <input type="text" id="box-search" placeholder="输入名字片段，回车前点候选加入">
+        <span id="box-cand"></span>
+      </div>
+
+      <div class="boxrow">
+        <span><a href="#" id="box-all">全选</a> ｜ <a href="#" id="box-none">全不选</a> ｜ <a href="#" id="box-export">导出 JSON</a></span>
+      </div>
+
+      <div class="boxgrid" id="box-grid"></div>
+
+      <div class="boxrow" style="flex-direction:column;align-items:stretch;gap:8px">
+        <textarea id="box-paste" placeholder="批量粘贴：一行一个，或用 换行 / 逗号 / 顿号 / 空格 / 分号 分隔"></textarea>
+        <div class="boxrow">
+          <button id="box-match">匹配</button>
+          <span id="box-msg"></span>
+        </div>
+      </div>
+
+      <div class="boxdrop" id="box-drop">
+        把 box.json 拖到这里，或 <a href="#" id="box-pick">选择文件</a>
+        <input type="file" id="box-file" accept=".json,application/json" style="display:none">
+      </div>
+
+      <div class="boxmiss" id="box-unmatched"></div>
+    </div>
+  </details>
+
+  <div class="legend">
+    <span><b>★</b> 顺手：几乎不改打法</span>
+    <span><b>★★</b> 轻松：换个人就能过</span>
+    <span><b>★★★</b> 难题：要改站位与打法</span>
+    <span><b>★★★★</b> 自虐：整场重新设计</span>
+    <span><b>★★★★★</b> 地狱：极限挑战</span>
+  </div>
+
+  <div class="stagecfg" id="stagecfg">
+    <div class="row">
+      <label>关卡 <input type="text" id="stage-code" list="stage-list" placeholder="1-7 / H8-4 / CE-6"></label>
+      <details class="fold">
+        <summary>范围（默认全部）</summary>
+        <span id="stage-scope-chips" style="display:inline-flex;flex-wrap:wrap;gap:10px;align-items:center">
+          <label style="display:inline-flex;align-items:center;gap:4px" title="主题曲（主线普通关）"><input type="checkbox" class="scope" value="main" checked> 主题曲</label>
+          <label style="display:inline-flex;align-items:center;gap:4px" title="主题曲·磨难（主线高难）"><input type="checkbox" class="scope" value="hard" checked> 磨难</label>
+          <label style="display:inline-flex;align-items:center;gap:4px" title="活动关卡（插曲/别传）"><input type="checkbox" class="scope" value="act" checked> 活动</label>
+        </span>
+      </details>
+      <button id="stage-random" style="padding:6px 12px">随机关卡</button>
+      <button id="stage-edit" type="button" style="padding:4px 10px">✎ 允许修改</button>
+      <label><input type="checkbox" id="stage-high" checked disabled> 可放远程位</label>
+      <label><input type="checkbox" id="stage-air" disabled> 有空中单位</label>
+      <label><input type="checkbox" id="stage-dot" disabled> 持续掉血/高压</label>
+      <label>部署位上限 <input type="number" id="stage-deploy" value="12" min="1" max="12" disabled></label>
+    </div>
+    <div class="stage-result" id="stage-result"></div>
+    <div class="hint" id="stage-hint"></div>
+    <datalist id="stage-list"></datalist>
+  </div>
+
+
+
+  <div class="stage" id="stage">
+    <div class="empty" id="empty">点击上方按钮开始抽签<br><span style="font-size:12px">同一张签里的词条不会来自同一类，避免自相矛盾</span></div>
+    <div class="cards" id="cards"></div>
+    <div class="summary" id="summary"></div>
+    <div class="eligible" id="eligible"></div>
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="redraw" disabled>重抽词条</button>
+    <button id="redraw-stage">重抽关卡</button>
+    <button id="copy" disabled>复制本局限制</button>
+    <button id="clear">清空记录</button>
+  </div>
+
+  <div class="hist">
+    <h2>历史记录</h2>
+    <ol id="hist-list"></ol>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* 词条库：cat=类别（同类一次只出一条），lv=难度 1~3 */
+const ENTRIES = [
+  /*__ENTRIES__*/
+];
+
+const $ = id => document.getElementById(id);
+/* 主人输入的关卡代码要回显，先转义再拼 HTML */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const stageCards = $("cards");
+const emptyTip = $("empty");
+const modeBtns = [...document.querySelectorAll(".modes button")];
+const redrawBtn = $("redraw"), copyBtn = $("copy"), clearBtn = $("clear");
+const histList = $("hist-list");
+const summaryEl = $("summary");
+const stageCode = $("stage-code"), stageHigh = $("stage-high"), stageAir = $("stage-air"),
+      stageDot = $("stage-dot"), stageDeploy = $("stage-deploy"), stageHint = $("stage-hint"),
+      stageRandom = $("stage-random"), stageResult = $("stage-result");
+const eligibleEl = $("eligible");
+
+/* STAGES:BEGIN */
+const STAGES = /*__STAGES__*/{};
+/* STAGES:END */
+
+/* OPS:BEGIN */
+const OPS = /*__OPS__*/[];
+/* OPS:END */
+
+/* AVATARS:BEGIN */
+const AVATARS = /*__AVATARS__*/{};
+/* AVATARS:END */
+
+/* RULES:BEGIN */
+const ENTRY_RULES = /*__ENTRY_RULES__*/{};
+/* RULES:END */
+
+/* MAPIDS:BEGIN */
+const MAPIDS = /*__MAPIDS__*/{};
+/* MAPIDS:END */
+
+/* ENEMY_AV:BEGIN */
+const ENEMY_AV = /*__ENEMY_AV__*/{};
+/* ENEMY_AV:END */
+
+/*__IMG_LOADER__*/
+/*__BOX__*/
+/*__APP__*/
+</script>
+</body>
+</html>

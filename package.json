@@ -1,0 +1,29 @@
+{
+  "name": "arknights-draw",
+  "version": "1.0.0",
+  "description": "明日方舟 · 自限玩法抽签器 —— 按真实 box 抽关卡、词条与难度，单文件网页，数据可自主更新",
+  "type": "module",
+  "license": "MIT",
+  "private": false,
+  "keywords": [
+    "arknights",
+    "明日方舟",
+    "抽签",
+    "randomizer",
+    "self-restriction",
+    "自限玩法"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "fetch": "node scripts/fetch-manifest.mjs && node scripts/fetch-levels.mjs && node scripts/fetch-maps.mjs && node scripts/fetch-operators.mjs && node scripts/fetch-avatars.mjs",
+    "fetch:manifest": "node scripts/fetch-manifest.mjs",
+    "build": "node scripts/build.mjs",
+    "verify": "node scripts/verify.mjs",
+    "test": "node --test",
+    "all": "npm run fetch && npm run build && npm run verify && npm test"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}
