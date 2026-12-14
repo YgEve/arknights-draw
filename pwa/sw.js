@@ -10,7 +10,7 @@
  * 这样做的好处：外壳更新时不用清图片缓存，图片缓存也不会拖慢外壳更新。
  */
 
-const VERSION = 'ak-draw-shell-v1';
+const VERSION = 'ak-draw-shell-v2';
 
 /** 需要离线可用的外壳资源（相对 sw.js 所在目录） */
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
