@@ -389,10 +389,10 @@ if(redrawStageBtn) redrawStageBtn.addEventListener("click", ()=>{
   if(!randomStage()) return;
   render(current.length ? current : pickSatisfying(mode), false);
 });
-/* A：一键开局——没选关就随机取一个，然后按当前模式抽 */
+/* A：一键开局——每次都重新随机关卡（没勾范围就算了，别抽半局），再按当前模式抽词条 */
 const oneClickBtn = $("oneclick");
 if(oneClickBtn) oneClickBtn.addEventListener("click", ()=>{
-  if(!STAGES[STAGE.code]) randomStage();
+  if(!randomStage()) return;
   draw(mode);
 });
 copyBtn.addEventListener("click",()=>{

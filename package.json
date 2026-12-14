@@ -1,6 +1,6 @@
 {
   "name": "arknights-draw",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "明日方舟 · 自限玩法抽签器 —— 按真实 box 抽关卡、词条与难度，单文件网页，数据可自主更新",
   "type": "module",
   "license": "MIT",

@@ -21,7 +21,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const DIST = path.join(ROOT, 'dist', 'index.html');
 
-test('抽签页逻辑回归（30 项断言）', async (t) => {
+test('抽签页逻辑回归（31 项断言）', async (t) => {
   assert.ok(
     existsSync(DIST),
     'dist/index.html 不存在——请先 `npm run build`'
@@ -302,6 +302,16 @@ test('抽签页逻辑回归（30 项断言）', async (t) => {
     'stage=' + byId['stage-code'].value + ' cards=' + byId.cards.children.length
   );
 
+  /* 2026-12-14 修复：以前「开一局」只在没选关时才随机关卡，已有关卡时只重随词条。
+     回归点——每次都调 randomStage（用桩计次，避免撞上随机选回同一关而误报）。 */
+  const _origRandomStage = sandbox.randomStage;
+  let _rsCalls = 0;
+  sandbox.randomStage = () => { _rsCalls++; return _origRandomStage(); };
+  byId['oneclick'].click();
+  await delay(900);
+  sandbox.randomStage = _origRandomStage;
+  check('再点开一局：关卡也会重随', _rsCalls === 1, 'randomStage 调用 ' + _rsCalls + ' 次');
+
   /* ── 11) D 关卡输入防呆 ───────────────────────────────── */
   byId['stage-code'].value = 'X-99';
   byId['stage-code'].fire('change');
@@ -386,6 +396,6 @@ test('抽签页逻辑回归（30 项断言）', async (t) => {
 
   /* ── 收尾 ─────────────────────────────────────────────── */
   assert.deepEqual(fails, [], `失败 ${fails.length} 项：\n` + fails.join('\n'));
-  /* 源码里 check( 调用点是 30 处；「模式切换」那一项内部循环 4 次，故运行时共 33 项。 */
-  assert.equal(pass, 33, `运行断言总数应为 33（30 个调用点，模式切换循环 4 次），实际 ${pass}`);
+  /* 源码里 check( 调用点是 31 处；「模式切换」那一项内部循环 4 次，故运行时共 34 项。 */
+  assert.equal(pass, 34, `运行断言总数应为 34（31 个调用点，模式切换循环 4 次），实际 ${pass}`);
 });
